@@ -2,7 +2,7 @@ import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Leaderboard from "../../components/Leaderboard";
-import { CURRENT_SEASON } from "../../hooks/season";
+import { DEFAULT_ARCHIVE_YEAR } from "../../config/archive";
 
 export default function DivisionPage() {
   const router = useRouter();
@@ -12,7 +12,7 @@ export default function DivisionPage() {
   useEffect(() => {
     if (!router.isReady) return;
 
-    fetch(`/data/leaderboards_${CURRENT_SEASON}.json`, { cache: "no-store" })
+    fetch(`/data/leaderboards_${DEFAULT_ARCHIVE_YEAR}.json`)
     .then(res => res.json())
     .then(json => {
         const divisionName = decodeURIComponent(divisions || "");

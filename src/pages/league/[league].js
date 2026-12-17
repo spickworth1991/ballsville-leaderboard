@@ -2,7 +2,7 @@ import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Leaderboard from "../../components/Leaderboard";
-import { CURRENT_SEASON } from "../../hooks/season";
+import { DEFAULT_ARCHIVE_YEAR } from "../../config/archive";
 
 export default function LeaguePage() {
   const router = useRouter();
@@ -10,7 +10,7 @@ export default function LeaguePage() {
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    fetch(`/data/leaderboards_${CURRENT_SEASON}.json`, { cache: "no-store" })
+    fetch(`/data/leaderboards_${DEFAULT_ARCHIVE_YEAR}.json`)
       .then((res) => res.json())
       .then((json) => setData(json));
   }, [league]);
