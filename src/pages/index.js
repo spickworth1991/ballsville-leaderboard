@@ -29,6 +29,7 @@ export default function Home() {
   // Multi-year cache: { "2025": {...}, "2024": {...} }
   const [leaderboards, setLeaderboards] = useState({});
   const [loadingYear, setLoadingYear] = useState(DEFAULT_ARCHIVE_YEAR);
+  const [loadErrors, setLoadErrors] = useState({});
 
   const [current, setCurrent] = useState({
     year: DEFAULT_ARCHIVE_YEAR,
@@ -49,9 +50,11 @@ export default function Home() {
       const yearObj = await res.json();
       const shaped = yearObj && yearObj[y] ? yearObj : { [y]: yearObj[y] || yearObj };
       setLeaderboards(prev => ({ ...prev, ...shaped }));
+      setLoadErrors(prev => ({ ...prev, [y]: null }));
       if (y === current.year) setLoadingYear(null);
     } catch (e) {
       console.error('prefetch failed for year', y, e);
+      setLoadErrors(prev => ({ ...prev, [y]: String(e) }));
       if (y === current.year) setLoadingYear(null);
     }
   };
@@ -128,6 +131,9 @@ export default function Home() {
   const yearBlock = leaderboards?.[current.year];
   if (!yearBlock) {
     if (loadingYear === current.year) return <p className="text-center mt-8">Loading {current.year}…</p>;
+    if (loadErrors[current.year]) {
+      return <p className="text-center mt-8">Could not load {current.year}: {loadErrors[current.year]}</p>;
+    }
     return <p className="text-center mt-8">No data for {current.year}.</p>;
   }
 
