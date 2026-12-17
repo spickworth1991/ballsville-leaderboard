@@ -109,10 +109,12 @@ export default async function handler(request) {
 
   // Next rewrite sends /data/<...> to /api/data/<...>
   const url = new URL(request.url);
-  const apiPrefix = "/api/data/";
-  const raw = url.pathname.startsWith(apiPrefix)
-    ? url.pathname.slice(apiPrefix.length)
-    : "";
+  // Depending on the host, Next may expose either the rewritten pathname or
+  // the original one. Support both so /data/<key> consistently reaches R2.
+  const prefix = ["/api/data/", "/data/"].find((candidate) =>
+    url.pathname.startsWith(candidate)
+  );
+  const raw = prefix ? url.pathname.slice(prefix.length) : "";
   const key = decodeURIComponent(raw);
 
   return serveFromR2(request, env, key);
