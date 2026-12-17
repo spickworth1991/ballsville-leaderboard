@@ -1,31 +1,12 @@
 // pages/index.js
 'use client';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import Navbar from '../components/Navbar';
 import Leaderboard from '../components/Leaderboard';
-import useR2Live from '../hooks/useR2Live';
-import useAvailableYears from '../hooks/useAvailableYears';
 import { LeaderboardProvider } from '../context/LeaderboardContext';
-import { CURRENT_SEASON } from '../hooks/season';
+import { ARCHIVE_YEARS, DEFAULT_ARCHIVE_YEAR } from '../config/archive';
 
 const BASE_PATH = '/data'; // must match your Cloudflare route to R2
-// NFL season year (not calendar year)
-const CURRENT_YEAR = CURRENT_SEASON;
-
-function formatET(iso) {
-  try {
-    return new Date(iso).toLocaleString("en-US", {
-      timeZone: "America/Detroit",
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
-}
 
 // Compute live weekly + total for an owner row
 function computeLiveOwner(o) {
@@ -43,19 +24,14 @@ function computeLiveOwner(o) {
 
 
 export default function Home() {
-  // Discover only current year + 2 back (under /data)
-  const { years, error: yearsError } = useAvailableYears({
-    maxYearsBack: 2,
-    basePath: BASE_PATH,
-  });
+  const years = ARCHIVE_YEARS;
 
   // Multi-year cache: { "2025": {...}, "2024": {...} }
   const [leaderboards, setLeaderboards] = useState({});
-  const [loadingYear, setLoadingYear] = useState(null);
+  const [loadingYear, setLoadingYear] = useState(DEFAULT_ARCHIVE_YEAR);
 
   const [current, setCurrent] = useState({
-    // Use NFL season year, not calendar year (prevents switching to next year on Jan 1).
-    year: String(CURRENT_SEASON),
+    year: DEFAULT_ARCHIVE_YEAR,
     mode: 'big_game',
     filterType: 'all',
     filterValue: null,
@@ -64,26 +40,11 @@ export default function Home() {
   const [showWeeks, setShowWeeks] = useState(false);
   const [filteredData, setFilteredData] = useState(null);
 
-  // Ensure current.year is one of the discovered years (default to newest)
-  useEffect(() => {
-    if (!years || !years.length) return;
-    if (!years.includes(current.year)) {
-      setCurrent(prev => ({
-        ...prev,
-        year: years[0],
-        mode: 'big_game',
-        filterType: 'all',
-        filterValue: null,
-      }));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [years]);
-
-  // One-shot fetch for a specific year (no polling)
+  // One-shot fetch for a frozen archive year. There is intentionally no polling.
   const fetchYearOnce = async (y) => {
     try {
       const base = BASE_PATH.replace(/\/$/, '');
-      const res = await fetch(`${base}/leaderboards_${y}.json`, { cache: 'no-store' });
+      const res = await fetch(`${base}/leaderboards_${y}.json`);
       if (!res.ok) throw new Error(`GET leaderboards_${y}.json → ${res.status}`);
       const yearObj = await res.json();
       const shaped = yearObj && yearObj[y] ? yearObj : { [y]: yearObj[y] || yearObj };
@@ -95,21 +56,15 @@ export default function Home() {
     }
   };
 
-  // Prefetch newest + two back as soon as we know the years
+  // Load the complete, explicit archive once.
   useEffect(() => {
-    if (!years || !years.length) return;
-    years.slice(0, 3).forEach(y => {
+    years.forEach(y => {
       if (!leaderboards[y]) fetchYearOnce(y);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [years]);
 
   // Live updates for the *currently selected* year (polls manifest → refetch on change)
-  const { data: liveData, error: liveError } = useR2Live(current.year, {
-    pollMs: 60000,
-    basePath: BASE_PATH,
-  });
-
   // When switching years: if not cached, fetch immediately
   useEffect(() => {
     if (!current.year) return;
@@ -121,12 +76,6 @@ export default function Home() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current.year, leaderboards]);
-
-  // Merge polled data for the active year into cache
-  useEffect(() => {
-    if (!liveData) return;
-    setLeaderboards(prev => ({ ...prev, ...liveData }));
-  }, [liveData]);
 
   // Normalize mode + apply filters + compute live totals
   useEffect(() => {
@@ -176,9 +125,6 @@ export default function Home() {
   // UI states
   if (!years) return <p className="text-center mt-8">Loading years…</p>;
   if (!years.length) return <p className="text-center mt-8">No leaderboard years found.</p>;
-  if (yearsError) return <p className="text-center mt-8">Error discovering years: {String(yearsError)}</p>;
-  if (liveError) return <p className="text-center mt-8">Error loading {current.year}: {String(liveError)}</p>;
-
   const yearBlock = leaderboards?.[current.year];
   if (!yearBlock) {
     if (loadingYear === current.year) return <p className="text-center mt-8">Loading {current.year}…</p>;
@@ -186,11 +132,6 @@ export default function Home() {
   }
 
   const title = filteredData?.name || `${current.year}`;
-  const activeModeBlock = yearBlock?.[current.mode];
-  const updatedAt =
-    current.year === CURRENT_YEAR && activeModeBlock?.updatedAt
-      ? formatET(activeModeBlock.updatedAt)
-      : null;
 
   return (
   <div>
@@ -209,9 +150,6 @@ export default function Home() {
           <h1 className="text-4xl font-bold text-indigo-500">
             {title} {current.filterType !== 'all' ? ` - ${current.filterValue}` : ''}
           </h1>
-          {updatedAt && (
-            <div className="text-sm text-white/60 mt-1">Updated {updatedAt} ET</div>
-          )}
         </div>
 
         {filteredData && (

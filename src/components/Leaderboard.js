@@ -152,7 +152,7 @@ useEffect(() => {
       return weeklyCache.current[year];
     }
     try {
-      const manRes = await fetch(`/data/weekly_manifest_${year}.json`, { cache: "no-store" });
+      const manRes = await fetch(`/data/weekly_manifest_${year}.json`);
       if (!manRes.ok) {
         return null;
       }
@@ -160,7 +160,7 @@ useEffect(() => {
       let combined = {};
       for (const part of (manifest.parts || [])) {
         const url = `/data/${part}`;
-        const res = await fetch(url, { cache: "no-store" });
+        const res = await fetch(url);
         if (!res.ok) continue;
         const chunk = await res.json();
         // Merge { [year]: { [mode]: { [leagueName]: { [week]: [ {ownerName, starters, bench}, ... ] } } } }

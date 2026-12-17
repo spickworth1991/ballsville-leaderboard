@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CURRENT_SEASON } from "../../hooks/season";
+import { DEFAULT_ARCHIVE_YEAR } from "../../config/archive";
 
 export default function DivisionsHome() {
   const [data, setData] = useState(null);
 
   useEffect(() => {
-    fetch(`/data/leaderboards_${CURRENT_SEASON}.json`, { cache: "no-store" })
+    fetch(`/data/leaderboards_${DEFAULT_ARCHIVE_YEAR}.json`)
       .then(res => res.json())
       .then(json => setData(json));
   }, []);

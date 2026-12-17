@@ -13,7 +13,7 @@ const jsonHeaders = (extra = {}) => ({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, If-None-Match, If-Modified-Since",
-  "Cache-Control": "no-store",
+  "Cache-Control": "public, max-age=3600, s-maxage=86400, immutable",
   ...extra,
 });
 
@@ -21,7 +21,7 @@ const binHeaders = (extra = {}) => ({
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
   "Access-Control-Allow-Headers": "If-None-Match, If-Modified-Since",
-  "Cache-Control": "no-store",
+  "Cache-Control": "public, max-age=3600, s-maxage=86400, immutable",
   ...extra,
 });
 
